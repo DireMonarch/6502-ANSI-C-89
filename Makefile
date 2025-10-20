@@ -1,19 +1,42 @@
-cc_directives := -std=c++20
+CC	 = gcc 
 
-all: bin/preprocess
+VPATH 	 = src include build
+CFLAGS = -I include
+DEBUG_FLAGS = -fcolor-diagnostics -fansi-escape-codes -g
 
-run: test-preprocess
+_SRCS 	= error.c \
+		lexer.c \
+		main.c \
+		parser.c \
+		parse_expressions.c \
+		parse_declarations.c \
+		parse_external_definitions.c \
+		parse_statements.c \
+		emitter.c \
+		identifiers.c \
+		symboltable.c
 
-bin/preprocess: src/preprocess.cc src/helpers.cc src/language.h
-	g++ ${cc_directives} src/helpers.cc src/preprocess.cc -o bin/preprocess
+_HEADS 	= global.h \
+			language.h \
+			lexan.h \
+			parser.h \
+			identifiers.h \
+			symboltable.h
+
+SRCDIR = src
+HEADIR = include
+
+SRCS = $(patsubst %,$(SRCDIR)/%,$(_SRCS))
+HEADS = $(patsubst %,$(HEADIR)/%,$(_HEADS))
+
+build/parser: $(SRCS) $(HEADS)
+	$(CC) $(CFLAGS) $(OUTPUT_OPTION) $(SRCS)
+
+debug: build/debug
+
+build/debug: $(SRCS) $(HEADS)
+	$(CC) $(DEBUG_FLAGS) $(CFLAGS) -o build/parser-debug $(SRCS)
 
 clean:
-	rm build/preprocess
-
-test-preprocess: bin/preprocess
-	bin/preprocess test/test.c
-
-lint:
-# Requires cpplint to be installed
-# 	See: https://github.com/cpplint/cpplint
-	cpplint src/preprocess.cc
+	rm -f build/parser build/parser-debug 
+	rm -rf build/parser-debug.dSYM
