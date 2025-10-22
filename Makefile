@@ -14,7 +14,8 @@ _SRCS 	= error.c \
 		parse_statements.c \
 		emitter.c \
 		identifiers.c \
-		symboltable.c
+		symboltable.c \
+		scope.c
 
 _HEADS 	= global.h \
 			language.h \

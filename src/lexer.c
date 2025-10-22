@@ -89,7 +89,7 @@ int _lexan_recurse(char *token, int *token_sz, int token_type, int token_sub_typ
             return token_type;
         }   
     }
-    if (c_iswhitespace(t) && LITERAL != token_type) {
+    if (c_iswhitespace(t) && TOKEN_LITERAL != token_type) {
         /* skip whitespace */
         while (c_iswhitespace(t)) {
             if ('\n' == t) {
@@ -119,7 +119,7 @@ int _lexan_recurse(char *token, int *token_sz, int token_type, int token_sub_typ
         if (c_isdigit(t) && 0 == *token_sz) {
             /* must be a constant */
             token[(*token_sz)++] = t;
-            token_type = CONSTANT;
+            token_type = TOKEN_CONSTANT;
             return _lexan_recurse(token, token_sz, token_type, SUBTYPE_NONE);
         }
         if (c_isdigit(t) && 1 == *token_sz && token[0] == '.') {
@@ -128,25 +128,25 @@ int _lexan_recurse(char *token, int *token_sz, int token_type, int token_sub_typ
             token[1] = '.';
             token[2] = t;
             *token_sz = 3;
-            token_type = CONSTANT;
+            token_type = TOKEN_CONSTANT;
             return _lexan_recurse(token, token_sz, token_type, SUBTYPE_CONSTANT_FLOAT);
         }
         if (c_isnondigit(t) && 0 == *token_sz) {
             /* could be a keyword or an identifier */
-            token_type = IDENTIFIER; /* assume it's an identifier for now */
+            token_type = TOKEN_IDENTIFIER; /* assume it's an identifier for now */
             token[(*token_sz)++] = t;
             return _lexan_recurse(token, token_sz, token_type, SUBTYPE_NONE);
         }
         if ('"' == t && 0 == *token_sz) {
             /* must be a literal */
             // token[(*token_sz)++] = t;  commented out here because the quotes are not part of the literal
-            token_type = LITERAL;
+            token_type = TOKEN_LITERAL;
             return _lexan_recurse(token, token_sz, token_type, SUBTYPE_NONE);
         }
         if ('\'' == t && 0 == *token_sz) {
             /* must be a character constant */
             token[(*token_sz)++] = t;
-            token_type = CONSTANT;
+            token_type = TOKEN_CONSTANT;
             return _lexan_recurse(token, token_sz, token_type, SUBTYPE_CONSTANT_CHAR);
         }
 
@@ -167,14 +167,14 @@ int _lexan_recurse(char *token, int *token_sz, int token_type, int token_sub_typ
                     token[2] = '.';
                     token[3] = EOS;
                     *token_sz = 3;
-                    return PUNCTUATOR;
+                    return TOKEN_PUNCTUATOR;
                 }
                 /* if we get here then u was not a '.' so this is not a punctuator, it's an operator */
                 /* we need to put two '.' characters back, and return OPERATOR */
                 ungetc('.', source);
                 ungetc('.', source);
                 token[1] = EOS;
-                return OPERATOR;
+                return TOKEN_OPERATOR;
             }
         } /* if ('.' == t)*/
 
@@ -182,7 +182,7 @@ int _lexan_recurse(char *token, int *token_sz, int token_type, int token_sub_typ
             /* we have a single '.' in the token, and if we are here, the next character is not a '.', so this is an operator */
             ungetc(t, source);
             token[1] = EOS;
-            return OPERATOR;
+            return TOKEN_OPERATOR;
         }
         
         /* check if it's an operator or a punctuator */
@@ -190,11 +190,11 @@ int _lexan_recurse(char *token, int *token_sz, int token_type, int token_sub_typ
             token[(*token_sz)++] = t;
             token[*token_sz] = EOS;
             if (c_isoperator(token)) {
-                token_type = OPERATOR;
+                token_type = TOKEN_OPERATOR;
                 return _lexan_recurse(token, token_sz, token_type, SUBTYPE_NONE);
             }
             if (c_ispunctuator(token)) {
-                token_type = PUNCTUATOR;
+                token_type = TOKEN_PUNCTUATOR;
                 return _lexan_recurse(token, token_sz, token_type, SUBTYPE_NONE);
             }
             /* if we get here, we don't know what we're dealing with */
@@ -204,19 +204,19 @@ int _lexan_recurse(char *token, int *token_sz, int token_type, int token_sub_typ
         }
 
         break;
-    case IDENTIFIER:
+    case TOKEN_IDENTIFIER:
         if (1 == *token_sz && token[0] == 'L' && t == '\'') {
             /* wide character Constant */
             token[(*token_sz)++] = t;
-            token_type = CONSTANT;
+            token_type = TOKEN_CONSTANT;
             return _lexan_recurse(token, token_sz, token_type, SUBTYPE_CONSTANT_CHAR);
         }
 
         if (c_isnondigit(t) || c_isdigit(t)) {
             token[(*token_sz)++] = t;
             token_type = _lexan_recurse(token, token_sz, token_type, SUBTYPE_NONE);
-            if (c_iskeyword(token)) return KEYWORD;
-            if (token_type == IDENTIFIER) return IDENTIFIER;
+            if (c_iskeyword(token)) return TOKEN_KEYWORD;
+            if (token_type == TOKEN_IDENTIFIER) return TOKEN_IDENTIFIER;
             char err[256];
             sprintf(err, "unexpected token type %d while processing an identifier or keyword: %s on line %d\n", token_type, token, lineno);
             error(err, lineno);            
@@ -225,12 +225,12 @@ int _lexan_recurse(char *token, int *token_sz, int token_type, int token_sub_typ
         ungetc(t, source);
         token[*token_sz] = EOS;  /* terminate the token string */
         if (c_iskeyword(token)) {
-            return KEYWORD;
+            return TOKEN_KEYWORD;
         }
-        return IDENTIFIER;
+        return TOKEN_IDENTIFIER;
         break;
         
-    case CONSTANT:
+    case TOKEN_CONSTANT:
         if ((SUBTYPE_NONE == token_sub_type || SUBTYPE_CONSTANT_HEX == token_sub_type || SUBTYPE_CONSTANT_OCTAL == token_sub_type )
                 && (c_isintsuffix_u(t) || c_isintsuffix_l(t))) {
             /* int suffix */
@@ -245,7 +245,7 @@ int _lexan_recurse(char *token, int *token_sz, int token_type, int token_sub_typ
             }
             /* if we get here, the int constant is done */
             token[*token_sz] = EOS;  /* terminate the token string */
-            return CONSTANT;
+            return TOKEN_CONSTANT;
         }
         if (SUBTYPE_CONSTANT_HEX == token_sub_type) {
             if (c_ishexdigit(t)) {
@@ -255,7 +255,7 @@ int _lexan_recurse(char *token, int *token_sz, int token_type, int token_sub_typ
             /* if we get here, the hex constant is done */
             ungetc(t, source);
             token[*token_sz] = EOS;  /* terminate the token string */
-            return CONSTANT;
+            return TOKEN_CONSTANT;
         }
 
         if (SUBTYPE_CONSTANT_OCTAL == token_sub_type) {
@@ -266,7 +266,7 @@ int _lexan_recurse(char *token, int *token_sz, int token_type, int token_sub_typ
             /* if we get here, the octal constant is done */
             ungetc(t, source);
             token[*token_sz] = EOS;  /* terminate the token string */
-            return CONSTANT;
+            return TOKEN_CONSTANT;
         }
 
         if (1 == *token_sz && token[0] == '0') {
@@ -282,7 +282,7 @@ int _lexan_recurse(char *token, int *token_sz, int token_type, int token_sub_typ
             /* if we get here, the constant is done */
             ungetc(t, source);
             token[*token_sz] = EOS;  /* terminate the token string */
-            return CONSTANT;
+            return TOKEN_CONSTANT;
         }
 
         if ('.' == t && SUBTYPE_NONE == token_sub_type) {
@@ -315,7 +315,7 @@ int _lexan_recurse(char *token, int *token_sz, int token_type, int token_sub_typ
             /* float suffix */
             token[(*token_sz)++] = t;
             token[*token_sz] = EOS;  /* terminate the token string */
-            return CONSTANT;
+            return TOKEN_CONSTANT;
         }
 
         if (SUBTYPE_CONSTANT_CHAR == token_sub_type) {
@@ -323,7 +323,7 @@ int _lexan_recurse(char *token, int *token_sz, int token_type, int token_sub_typ
             if ('\'' == t && token[*token_sz - 2] != '\\') {
                 /* end of character constant */
                 token[*token_sz] = EOS;  /* terminate the token string */
-                return CONSTANT;
+                return TOKEN_CONSTANT;
             }
             return _lexan_recurse(token, token_sz, token_type, SUBTYPE_CONSTANT_CHAR);
         }
@@ -339,10 +339,10 @@ int _lexan_recurse(char *token, int *token_sz, int token_type, int token_sub_typ
         /* if we get here, the constant is done */
         ungetc(t, source);
         token[*token_sz] = EOS;  /* terminate the token string */
-        return CONSTANT;
+        return TOKEN_CONSTANT;
         break;
 
-    case OPERATOR:
+    case TOKEN_OPERATOR:
         token[(*token_sz)++] = t;
         token[*token_sz] = EOS;  /* terminate the token string */
         if (c_isoperator(token)) {
@@ -351,10 +351,10 @@ int _lexan_recurse(char *token, int *token_sz, int token_type, int token_sub_typ
         /* if we get here, the operator is done */
         ungetc(t, source);
         token[--(*token_sz)] = EOS;  /* terminate the token string */
-        return OPERATOR;
+        return TOKEN_OPERATOR;
         break;
 
-    case PUNCTUATOR:
+    case TOKEN_PUNCTUATOR:
         token[(*token_sz)++] = t;
         token[*token_sz] = EOS;  /* terminate the token string */
         if (c_ispunctuator(token)) {
@@ -363,15 +363,15 @@ int _lexan_recurse(char *token, int *token_sz, int token_type, int token_sub_typ
         /* if we get here, the punctuator is done */
         ungetc(t, source);
         token[--(*token_sz)] = EOS;  /* terminate the token string */
-        return PUNCTUATOR;
+        return TOKEN_PUNCTUATOR;
         break;
 
-    case LITERAL:
+    case TOKEN_LITERAL:
         if ('"' == t && token[*token_sz - 1] != '\\') {
             /* end of literal */
             // token[(*token_sz)++] = t;  commented out here because the quotes are not part of the literal
             token[*token_sz] = EOS;  /* terminate the token string */
-            return LITERAL;
+            return TOKEN_LITERAL;
         }
         token[(*token_sz)++] = t;
         return _lexan_recurse(token, token_sz, token_type, SUBTYPE_NONE);
@@ -395,7 +395,7 @@ int _lexan( char* token) {
 
 TokenStream *lexan(FILE *src) {
     source = src;
-    lineno = 1;
+    lineno = 0;
 
     TokenStream *ts = create_token_stream();
 

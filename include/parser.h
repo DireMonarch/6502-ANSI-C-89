@@ -4,11 +4,14 @@
 #include "global.h"
 #include "language.h"
 #include "identifiers.h"
-
+#include "scope.h"
+#include "symboltable.h"
 
 extern int lineno;
 extern int tokenval;
-
+extern Scope *global_scope;
+extern Scope *current_scope;
+extern SymbolTable *symbol_table;
 
 /* Globals */
 extern FILE *target;
@@ -20,7 +23,7 @@ extern TokenStream *output_stream;
 
 extern Token semi;
 
-/* parser.c */
+/* parser.c  */
 void parse(TokenStream *ts_in, TokenStream *ts_out, FILE *fp);
 // bool operand();
 // bool binary_operator(bool consume);
@@ -34,6 +37,7 @@ void emit(Token *token);
 /* parse_expressions.c */
 bool keyword();
 bool identifier();
+bool is_identifier();
 bool constant();
 bool enumeration_constant();
 bool literal();
@@ -61,31 +65,31 @@ bool constant_expression();
 
 /* parse_declarations.c */
 bool declaration();
-bool declaration_specifiers();
-bool init_declarator_list();
-bool init_declarator();
-bool storage_class_specifier();
-bool type_specifier();
+bool declaration_specifiers(SpecifierFlags *flags);
+bool init_declarator_list(SpecifierFlags *flags);
+bool init_declarator(SpecifierFlags *flags);
+bool storage_class_specifier(SpecifierFlags *flags);
+bool type_specifier(SpecifierFlags *flags);
 bool struct_or_union_specifier();
-bool struct_declarator();
-bool struct_declarator_list();
-bool specifier_qualifier_list();
+bool struct_declarator(SpecifierFlags *flags);
+bool struct_declarator_list(SpecifierFlags *flags);
+bool specifier_qualifier_list(SpecifierFlags *flags);
 bool struct_declaration();
 bool struct_declaration_list();
 bool enumerator();
 bool enumerator_list();
 bool enum_specifier();
-bool type_qualifier();
+bool type_qualifier(SpecifierFlags *flags);
 bool identifier_list();
 bool parameter_declaration();
 bool parameter_list();
 bool parameter_type_list();
-bool type_qualifier_list();
-bool pointer();
-bool direct_declarator();
-bool declarator();
-bool direct_abstract_declarator();
-bool abstract_declarator();
+bool type_qualifier_list(SpecifierFlags *flags);
+bool pointer(SpecifierFlags *flags);
+Symbol *direct_declarator(SpecifierFlags *flags);
+Symbol *declarator(SpecifierFlags *flags);
+bool direct_abstract_declarator(SpecifierFlags *flags);
+bool abstract_declarator(SpecifierFlags *flags);
 bool type_name();
 bool typedef_name();
 bool initializer();

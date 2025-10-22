@@ -6,19 +6,21 @@
 #include <stdlib.h>
 #include <string.h>
 #include "lexan.h"
-#include "parser.h"
+#include "scope.h"
 
 #define BSIZE 128
 #define NONE -1
 #define EOS '\0'
 
 #define UNKNOWN_TOKEN 2
-#define KEYWORD 256
-#define IDENTIFIER 257
-#define CONSTANT 258
-#define LITERAL 259
-#define OPERATOR 260
-#define PUNCTUATOR 261
+#define TOKEN_KEYWORD 256
+#define TOKEN_IDENTIFIER 257
+#define TOKEN_CONSTANT 258
+#define TOKEN_LITERAL 259
+#define TOKEN_OPERATOR 260
+#define TOKEN_PUNCTUATOR 261
+#define TOKEN_SYMBOL 262
+#define TOKEN_TYPE_NAME 263
 #define DONE 1023
 #define TYPECAST 2048
 

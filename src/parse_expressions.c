@@ -10,7 +10,7 @@ void emit(Token *token);
  * 3.1.1 Keywords
  */
 bool keyword() {
-    if (current_token->type == KEYWORD) {
+    if (current_token->type == TOKEN_KEYWORD) {
         emit(current_token);
         match(current_token);
         return TRUE;
@@ -22,19 +22,27 @@ bool keyword() {
  * 3.1.2 Identifiers
  */
 bool identifier() {
-    if (current_token->type == IDENTIFIER) {
-        emit(current_token);
+    if (current_token->type == TOKEN_IDENTIFIER) {
+        Symbol *current_symbol = st_lookup_symbol(symbol_table, current_token->value, current_scope);
+        if (current_symbol == NULL) {
+            char er[256];
+            sprintf(er, "Syntax error, identifier '%s' is undefined.\n", current_token->value);
+            error(er, lineno);
+        }
+        emit(st_new_token_from_symbol(current_symbol));
         match(current_token);
         return TRUE;
     }
     return FALSE;
 }
+/* True if current_token is an identifier */
+bool is_identifier() { return current_token->type == TOKEN_IDENTIFIER; }
 
 /**
  * 3.1.3 Constants
  */
 bool constant() {
-    if (current_token->type == CONSTANT) {
+    if (current_token->type == TOKEN_CONSTANT) {
         emit(current_token);
         match(current_token);
         return TRUE;
@@ -60,7 +68,7 @@ bool enumeration_constant() {
  * 3.1.4 String Literals
  */
 bool literal() {
-    if (current_token->type == LITERAL) {
+    if (current_token->type == TOKEN_LITERAL) {
         emit(current_token);
         match(current_token);
         return TRUE;
@@ -82,13 +90,13 @@ bool primary_expression() {
     if (identifier()) return TRUE;
     if (constant()) return TRUE;
     if (literal()) return TRUE;
-    if (current_token->type == OPERATOR && 0 == strcmp(current_token->value, "(")) {
+    if (current_token->type == TOKEN_OPERATOR && 0 == strcmp(current_token->value, "(")) {
         match(current_token);
         if (!expression()) {
-            unmatch(new_token(OPERATOR, "("));
+            unmatch(new_token(TOKEN_OPERATOR, "("));
             return FALSE;
         }
-        if (current_token->type == OPERATOR && 0 == strcmp(current_token->value, ")")) {
+        if (current_token->type == TOKEN_OPERATOR && 0 == strcmp(current_token->value, ")")) {
             match(current_token);
             return TRUE;
         } else {
@@ -117,7 +125,7 @@ bool primary_expression() {
  */
 bool postfix_expression() {
     if (primary_expression()){
-        while(current_token->type == OPERATOR && str_is_full_word_match(LANGUAGE_POSTFIX_OPERATORS, current_token->value)) {
+        while(current_token->type == TOKEN_OPERATOR && str_is_full_word_match(LANGUAGE_POSTFIX_OPERATORS, current_token->value)) {
             if (str_is_full_word_match(LANGUAGE_RIGHT_UNARY_OPERATORS, current_token->value)) {
                 /* ++ -- */
                 emit(current_token);
@@ -141,10 +149,10 @@ bool postfix_expression() {
                 /* ( argument-expression-list_opt ) */
                 match(current_token);
                 if (!argument_expression_list()) {
-                    unmatch(new_token(OPERATOR, "("));
+                    unmatch(new_token(TOKEN_OPERATOR, "("));
                     return FALSE;
                 }
-                if (current_token->type == OPERATOR && 0 == strcmp(current_token->value, ")")) {
+                if (current_token->type == TOKEN_OPERATOR && 0 == strcmp(current_token->value, ")")) {
                     match(current_token);
                     return TRUE;
                 } else {
@@ -156,13 +164,13 @@ bool postfix_expression() {
                 /* [ expression ] */
                 match(current_token);
                 if (!expression()) {
-                    unmatch(new_token(OPERATOR, "["));
+                    unmatch(new_token(TOKEN_OPERATOR, "["));
                     return FALSE;
                 }
-                if (current_token->type == OPERATOR && 0 == strcmp(current_token->value, "]")) {
+                if (current_token->type == TOKEN_OPERATOR && 0 == strcmp(current_token->value, "]")) {
                     match(current_token);
-                    emit(new_token(OPERATOR, "+"));
-                    emit(new_token(OPERATOR, "*U"));
+                    emit(new_token(TOKEN_OPERATOR, "+"));
+                    emit(new_token(TOKEN_OPERATOR, "*U"));
                     return TRUE;
                 } else {
                     char er[256];
@@ -189,7 +197,7 @@ bool postfix_expression() {
  */
 bool argument_expression_list() {
     if (assignment_expression()) {
-        while (current_token->type == OPERATOR && 0 == strcmp(current_token->value, ",")) {
+        while (current_token->type == TOKEN_OPERATOR && 0 == strcmp(current_token->value, ",")) {
             match(current_token);
             if (!assignment_expression()) {
                 char er[256];
@@ -217,7 +225,7 @@ bool unary_expression() {
     /* postfix-expression */
     if (postfix_expression()) return TRUE;
 
-    if (current_token->type == OPERATOR && str_is_full_word_match(LANGUAGE_LEFT_UNARY_OPERATORS, current_token->value)) {
+    if (current_token->type == TOKEN_OPERATOR && str_is_full_word_match(LANGUAGE_LEFT_UNARY_OPERATORS, current_token->value)) {
         /* ++ unary-expression */
         /* -- unary-expression */
         if (0 == strcmp(current_token->value, "++") || 0 == strcmp(current_token->value, "--")) {
@@ -325,7 +333,7 @@ bool cast_expression() {
 bool multiplicative_expression() {
     if (cast_expression()) {
         /* multiplicative operator */
-        while (current_token->type == OPERATOR && str_is_full_word_match(LANGUAGE_MULTIPLICATIVE_OPERATORS, current_token->value)) {
+        while (current_token->type == TOKEN_OPERATOR && str_is_full_word_match(LANGUAGE_MULTIPLICATIVE_OPERATORS, current_token->value)) {
             Token *temp = malloc(sizeof(Token));
             temp->type = current_token->type;
             temp->value = malloc(strlen(current_token->value) + 1);
@@ -359,7 +367,7 @@ bool multiplicative_expression() {
 bool additive_expression() {
     if (multiplicative_expression()) {
         /* additive operator */
-        while (current_token->type == OPERATOR && str_is_full_word_match(LANGUAGE_ADDITIVE_OPERATORS, current_token->value)) {
+        while (current_token->type == TOKEN_OPERATOR && str_is_full_word_match(LANGUAGE_ADDITIVE_OPERATORS, current_token->value)) {
             Token *temp = malloc(sizeof(Token));
             temp->type = current_token->type;
             temp->value = malloc(strlen(current_token->value) + 1);
@@ -393,7 +401,7 @@ bool additive_expression() {
 bool shift_expression() {
     if (additive_expression()) {
         /* shift operator */
-        while (current_token->type == OPERATOR && str_is_full_word_match(LANGUAGE_SHIFT_OPERATORS, current_token->value)) {
+        while (current_token->type == TOKEN_OPERATOR && str_is_full_word_match(LANGUAGE_SHIFT_OPERATORS, current_token->value)) {
             Token *temp = malloc(sizeof(Token));
             temp->type = current_token->type;
             temp->value = malloc(strlen(current_token->value) + 1);
@@ -429,7 +437,7 @@ bool shift_expression() {
 bool relational_expression() {
     if (shift_expression()) {
         /* relational operator */
-        while (current_token->type == OPERATOR && str_is_full_word_match(LANGUAGE_RELATIONAL_OPERATORS, current_token->value)) {
+        while (current_token->type == TOKEN_OPERATOR && str_is_full_word_match(LANGUAGE_RELATIONAL_OPERATORS, current_token->value)) {
             Token *temp = malloc(sizeof(Token));
             temp->type = current_token->type;
             temp->value = malloc(strlen(current_token->value) + 1);
@@ -464,7 +472,7 @@ bool relational_expression() {
 bool equality_expression() {
     if (relational_expression()){
         /* equality operator */
-        while (current_token->type == OPERATOR && str_is_full_word_match(LANGUAGE_EQUALITY_OPERATORS, current_token->value)) {
+        while (current_token->type == TOKEN_OPERATOR && str_is_full_word_match(LANGUAGE_EQUALITY_OPERATORS, current_token->value)) {
             Token *temp = malloc(sizeof(Token));
             temp->type = current_token->type;
             temp->value = malloc(strlen(current_token->value) + 1);
@@ -497,7 +505,7 @@ bool equality_expression() {
 bool and_expression() {
     if (equality_expression()) {
         /* and operator */
-        while (current_token->type == OPERATOR && str_is_full_word_match(LANGUAGE_AND_OPERATORS, current_token->value)) {
+        while (current_token->type == TOKEN_OPERATOR && str_is_full_word_match(LANGUAGE_AND_OPERATORS, current_token->value)) {
             Token *temp = malloc(sizeof(Token));
             temp->type = current_token->type;
             temp->value = malloc(strlen(current_token->value) + 1);
@@ -531,7 +539,7 @@ bool and_expression() {
 bool exclusive_or_expression() {
     if (and_expression()) {
         /* exclusive or operator */
-        while (current_token->type == OPERATOR && str_is_full_word_match(LANGUAGE_EXCLUSIVE_OR_OPERATORS, current_token->value)) {
+        while (current_token->type == TOKEN_OPERATOR && str_is_full_word_match(LANGUAGE_EXCLUSIVE_OR_OPERATORS, current_token->value)) {
             Token *temp = malloc(sizeof(Token));
             temp->type = current_token->type;
             temp->value = malloc(strlen(current_token->value) + 1);
@@ -565,7 +573,7 @@ bool exclusive_or_expression() {
 bool inclusive_or_expression() {
     if (exclusive_or_expression()) {
         /* inclusive or operator */
-        while (current_token->type == OPERATOR && str_is_full_word_match(LANGUAGE_INCLUSIVE_OR_OPERATORS, current_token->value)) {
+        while (current_token->type == TOKEN_OPERATOR && str_is_full_word_match(LANGUAGE_INCLUSIVE_OR_OPERATORS, current_token->value)) {
             Token *temp = malloc(sizeof(Token));
             temp->type = current_token->type;
             temp->value = malloc(strlen(current_token->value) + 1);
@@ -599,7 +607,7 @@ bool inclusive_or_expression() {
 bool logical_and_expression() {
     if (inclusive_or_expression()) {
         /* logical and operator */
-        while (current_token->type == OPERATOR && str_is_full_word_match(LANGUAGE_LOGICAL_AND_OPERATORS, current_token->value)) {
+        while (current_token->type == TOKEN_OPERATOR && str_is_full_word_match(LANGUAGE_LOGICAL_AND_OPERATORS, current_token->value)) {
             Token *temp = malloc(sizeof(Token));
             temp->type = current_token->type;
             temp->value = malloc(strlen(current_token->value) + 1);
@@ -633,7 +641,7 @@ bool logical_and_expression() {
 bool logical_or_expression() {
     if (logical_and_expression()){
         /* logical-or-operator */
-        while (current_token->type == OPERATOR && str_is_full_word_match(LANGUAGE_LOGICAL_OR_OPERATORS, current_token->value)) {
+        while (current_token->type == TOKEN_OPERATOR && str_is_full_word_match(LANGUAGE_LOGICAL_OR_OPERATORS, current_token->value)) {
             Token *temp = malloc(sizeof(Token));
             temp->type = current_token->type;
             temp->value = malloc(strlen(current_token->value) + 1);
@@ -665,7 +673,7 @@ bool conditional_expression() {
     /* logical-or-expression */
     if (logical_or_expression()){
         /* logical-or-expression ? expression : conditional-expression */
-        if (current_token->type == OPERATOR && 0 == strcmp(current_token->value, "?")) {
+        if (current_token->type == TOKEN_OPERATOR && 0 == strcmp(current_token->value, "?")) {
             emit(current_token);
             match(current_token);
             if (!expression()) {
@@ -673,7 +681,7 @@ bool conditional_expression() {
                 sprintf(er, "syntax error in conditional-expression ::= logical-or-expression ? expression : conditional-expression. Expected expression after ?, Found: %d:%s\n", current_token->type, current_token->value);
                 error(er, lineno);            
             }
-            if (current_token->type == PUNCTUATOR && 0 == strcmp(current_token->value, ":")) {
+            if (current_token->type == TOKEN_PUNCTUATOR && 0 == strcmp(current_token->value, ":")) {
                 emit(current_token);
                 match(current_token);
                 if (!conditional_expression()) {
@@ -686,7 +694,7 @@ bool conditional_expression() {
                 sprintf(er, "syntax error in conditional-expression ::= logical-or-expression ? expression : conditional-expression. Expected :, Found: %d:%s\n", current_token->type, current_token->value);
                 error(er, lineno);            
             }
-            emit(new_token(OPERATOR, "?"));
+            emit(new_token(TOKEN_OPERATOR, "?"));
         }
         return TRUE;
     }
@@ -705,7 +713,7 @@ bool assignment_expression() {
     TokenStreamItem *marker = ts_get_marker(token_stream);
     TokenStreamItem *out_marker = emitter_get_marker(output_stream);
     if (unary_expression()) {
-        if (current_token->type == OPERATOR && str_is_full_word_match(LANGUAGE_ASSIGNMENT_OPERATORS, current_token->value)) {
+        if (current_token->type == TOKEN_OPERATOR && str_is_full_word_match(LANGUAGE_ASSIGNMENT_OPERATORS, current_token->value)) {
             Token *temp = malloc(sizeof(Token));
             temp->type = current_token->type;
             temp->value = malloc(strlen(current_token->value) + 1);
@@ -744,7 +752,7 @@ bool assignment_expression() {
  */
 bool expression() {
     if (assignment_expression()) {
-        while (current_token->type == OPERATOR && str_is_full_word_match(LANGUAGE_COMMA_OPERATORS, current_token->value)) {
+        while (current_token->type == TOKEN_OPERATOR && str_is_full_word_match(LANGUAGE_COMMA_OPERATORS, current_token->value)) {
             Token *temp = malloc(sizeof(Token));
             temp->type = current_token->type;
             temp->value = malloc(strlen(current_token->value) + 1);

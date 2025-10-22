@@ -44,15 +44,20 @@ bool external_declaration() {
 bool function_definition() {
     TokenStreamItem *marker = ts_get_marker(token_stream);
     TokenStreamItem *out_marker = emitter_get_marker(output_stream);
+    Symbol *current_symbol = NULL;
+    SpecifierFlags *flags = new_SpecifierFlags();
     /* declaration-specifiers_{opt} */
-    declaration_specifiers(); // optional
-    if (declarator()) {
+    declaration_specifiers(flags); // optional
+    if ((current_symbol = declarator(flags))) {
         declaration_list(); // optional
         if (compound_statement()) {
+            free(flags);  // Done with flags here
             return TRUE;
         }
     }
+    st_remove_symbol(symbol_table, current_symbol);
     current_token = ts_rollback_to_marker(token_stream, marker);
     unemit_tokens_to_marker(output_stream, out_marker);
+    free(flags);
     return FALSE;
 }

@@ -1,18 +1,21 @@
 #include "parser.h"
 
-int lineno = 1;
+int lineno = 0;
 int tokenval = NONE;
 
 
 /* Globals */
 FILE *target;
 
+Scope *global_scope;
+Scope *current_scope;
+SymbolTable *symbol_table;
 
 Token *current_token;
 TokenStream *token_stream;
 TokenStream *output_stream;
 
-Token semi = {OPERATOR, ";"};
+Token semi = {TOKEN_OPERATOR, ";"};
 
 
 /**
@@ -24,61 +27,22 @@ void parse(TokenStream *ts_in, TokenStream *ts_out, FILE *fp) {
     token_stream = ts_in;
     output_stream = ts_out;
     target = fp;
+    global_scope = create_child_scope(NULL);
+    current_scope = global_scope;
     current_token = ts_get_next_token(token_stream);
+
+    symbol_table = create_SymbolTable();
+
     while (current_token->type != DONE) {
         // expr(); match(semi);
         translation_unit();
     }
+    if (current_scope != global_scope) free(current_scope);
+    free(global_scope);
 }
 
 
 
-
-// bool operand() {
-//     if (current_token->type == IDENTIFIER) {
-//         emit(current_token);
-//         match(current_token);
-//         return TRUE;
-//     } else if (current_token->type == CONSTANT) {
-//         emit(current_token);
-//         match(current_token);
-//         return TRUE;
-//     } 
-//     return FALSE;
-// }
-
-// bool binary_operator(bool consume) {
-//     if (current_token->type == OPERATOR && str_is_full_word_match(LANGUAGE_BINARY_OPERATORS, current_token->value)) {
-//         if (consume) {
-//             emit(current_token);
-//             match(current_token);
-//         }
-//         return TRUE;
-//     }
-//     return FALSE;
-// }
-
-// bool right_unary_operator(bool consume) {
-//     if (current_token->type == OPERATOR && str_is_full_word_match(LANGUAGE_RIGHT_UNARY_OPERATORS, current_token->value)) {
-//         if (consume) {
-//             emit(current_token);
-//             match(current_token);
-//         }       
-//         return TRUE;
-//     }
-//     return FALSE;
-// }
-
-// bool left_unary_operator(bool consume) {
-//     if (current_token->type == OPERATOR && str_is_full_word_match(LANGUAGE_LEFT_UNARY_OPERATORS, current_token->value)) {
-//         if (consume) {
-//             emit(current_token);
-//             match(current_token);
-//         }
-//         return TRUE;
-//     }
-//     return FALSE;
-// }
 
 void match(Token *token) {
     if (current_token->type == token->type && 0 == strcmp(current_token->value, token->value)) {

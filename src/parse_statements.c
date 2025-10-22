@@ -56,16 +56,20 @@ bool labeled_statement() {
  * compound-statement ::= { declaration-list_{opt} statement-list_{opt} }
  */
 bool compound_statement() {
-    if (current_token->type == PUNCTUATOR && 0 == strcmp(current_token->value, "{")) {
+    if (current_token->type == TOKEN_PUNCTUATOR && 0 == strcmp(current_token->value, "{")) {
+        current_scope = create_child_scope(current_scope);
         emit(current_token);
         match(current_token);
         /* declaration-list_{opt} */
         declaration_list(); // optional
         /* statement-list_{opt} */
         statement_list(); // optional
-        if (current_token->type == PUNCTUATOR && 0 == strcmp(current_token->value, "}")) {
+        if (current_token->type == TOKEN_PUNCTUATOR && 0 == strcmp(current_token->value, "}")) {
             emit(current_token);
             match(current_token);
+            Scope *temp_scope = current_scope;
+            current_scope = current_scope->parent;
+            free(temp_scope);
             return TRUE;
         } else {
             char er[256];
@@ -115,7 +119,7 @@ bool statement_list() {
  */
 bool expression_statement() {
     expression(); // optional
-    if (current_token->type == OPERATOR && 0 == strcmp(current_token->value, ";")) {
+    if (current_token->type == TOKEN_OPERATOR && 0 == strcmp(current_token->value, ";")) {
         emit(current_token);
         match(current_token);
         return TRUE;
