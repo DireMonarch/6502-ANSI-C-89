@@ -9,7 +9,7 @@ void emit_token(FILE *debug, TokenStream *output_stream, Token *token) {
     if (output_stream != NULL) {
         ts_enqueue_token(output_stream, new_token(token->type, token->value));
     }
-    _fdebug_emit(debug, token);
+    if (debug_mode) _fdebug_emit(debug, token);
 }
 
 

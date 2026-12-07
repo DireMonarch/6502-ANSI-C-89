@@ -53,6 +53,8 @@ struct entry {
     int token;
 };
 
+bool debug_mode;
+
 struct entry symtable[SYMMAX];
 
 // /* emitter.c */

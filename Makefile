@@ -15,14 +15,16 @@ _SRCS 	= error.c \
 		emitter.c \
 		identifiers.c \
 		symboltable.c \
-		scope.c
+		scope.c \
+		generate.c 
 
 _HEADS 	= global.h \
 			language.h \
 			lexan.h \
 			parser.h \
 			identifiers.h \
-			symboltable.h
+			symboltable.h \
+			generate.h
 
 SRCDIR = src
 HEADIR = include

@@ -731,7 +731,7 @@ bool assignment_expression() {
         } else {
             current_token = ts_rollback_to_marker(token_stream, marker);
             unemit_tokens_to_marker(output_stream, out_marker);
-            printf("Rolled back to token: %d:%s\n", current_token->type, current_token->value);
+            if (debug_mode) printf("Rolled back to token: %d:%s\n", current_token->type, current_token->value);
         }
     }
     /* conditional-expression */
